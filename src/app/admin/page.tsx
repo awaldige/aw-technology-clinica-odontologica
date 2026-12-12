@@ -19,13 +19,19 @@ import {
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/session";
 
+
 async function logoutAction() {
   "use server";
 
   const cookieStore = await cookies();
-  cookieStore.getAll().forEach(({ name }) => cookieStore.delete(name));
-  redirect("/login");
+
+  cookieStore.getAll().forEach(({ name }) => {
+    cookieStore.delete(name);
+  });
+
+  redirect("/admin/login");
 }
+
 
 export const metadata = {
   title: "Painel Administrativo | ODONTO PRIME",

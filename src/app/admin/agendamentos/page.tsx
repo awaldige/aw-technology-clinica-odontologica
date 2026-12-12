@@ -37,7 +37,7 @@ async function logoutAction() {
     cookieStore.delete(cookie.name);
   });
 
-  redirect("/login");
+  redirect("/admin/login");
 }
 
 const statusLabels: Record<string, string> = {
