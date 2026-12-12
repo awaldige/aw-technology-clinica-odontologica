@@ -35,7 +35,11 @@ export async function destroyAdminSession() {
   });
 }
 
-export async function getAdminSession() {
+/**
+ * Retorna qualquer usuário autenticado e ativo,
+ * seja ADMIN ou VIEWER.
+ */
+export async function getUserSession() {
   const cookieStore = await cookies();
   const token = cookieStore.get(COOKIE_NAME)?.value;
 
@@ -62,18 +66,57 @@ export async function getAdminSession() {
     },
   });
 
-  if (!user || !user.isActive || user.role !== "ADMIN") {
+  if (!user || !user.isActive) {
+    return null;
+  }
+
+  if (user.role !== "ADMIN" && user.role !== "VIEWER") {
     return null;
   }
 
   return user;
 }
 
-export async function requireAdmin() {
-  const user = await getAdminSession();
+/**
+ * Compatibilidade com verificações antigas de ADMIN.
+ * Retorna somente usuários com perfil administrativo.
+ */
+export async function getAdminSession() {
+  const user = await getUserSession();
+
+  if (!user || user.role !== "ADMIN") {
+    return null;
+  }
+
+  return user;
+}
+
+/**
+ * Exige autenticação, permitindo ADMIN e VIEWER.
+ */
+export async function requireUserSession() {
+  const user = await getUserSession();
 
   if (!user) {
     redirect("/admin/login");
+  }
+
+  return user;
+}
+
+/**
+ * Exige perfil ADMIN.
+ * VIEWER não pode executar operações administrativas.
+ */
+export async function requireAdmin() {
+  const user = await getUserSession();
+
+  if (!user) {
+    redirect("/admin/login");
+  }
+
+  if (user.role !== "ADMIN") {
+    redirect("/admin");
   }
 
   return user;

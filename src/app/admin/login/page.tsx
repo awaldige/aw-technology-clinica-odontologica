@@ -1,8 +1,7 @@
-
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
-import { getAdminSession } from "@/lib/session";
+import { getUserSession } from "@/lib/session";
 import { loginAction } from "./actions";
 
 type LoginPageProps = {
@@ -14,7 +13,7 @@ type LoginPageProps = {
 async function AdminLoginContent({
   searchParams,
 }: LoginPageProps) {
-  const session = await getAdminSession();
+  const session = await getUserSession();
 
   if (session) {
     redirect("/admin");
@@ -35,8 +34,8 @@ async function AdminLoginContent({
         <h1>Bem-vindo de volta</h1>
 
         <p className="login-description">
-          Entre com suas credenciais administrativas para
-          acessar o painel da ODONTO PRIME.
+          Entre com suas credenciais para acessar o painel
+          da ODONTO PRIME.
         </p>
 
         {hasError && (
@@ -53,7 +52,7 @@ async function AdminLoginContent({
             id="email"
             name="email"
             type="email"
-            placeholder="admin@exemplo.com"
+            placeholder="Seu e-mail"
             autoComplete="username"
             maxLength={254}
             required
@@ -96,7 +95,7 @@ export default function AdminLoginPage({
       fallback={
         <main className="login-page">
           <section className="login-card">
-            <p>Carregando acesso administrativo...</p>
+            <p>Carregando acesso ao painel...</p>
           </section>
         </main>
       }

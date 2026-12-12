@@ -10,8 +10,8 @@ datasource db {
 
 enum UserRole {
   ADMIN
+  VIEWER
 }
-
 enum AppointmentStatus {
   PENDING
   CONFIRMED

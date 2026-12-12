@@ -17,8 +17,7 @@ import {
 } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/session";
-
+import { requireUserSession } from "@/lib/session";
 
 async function logoutAction() {
   "use server";
@@ -31,7 +30,6 @@ async function logoutAction() {
 
   redirect("/admin/login");
 }
-
 
 export const metadata = {
   title: "Painel Administrativo | ODONTO PRIME",
@@ -56,7 +54,8 @@ export default function AdminDashboard() {
 }
 
 async function AdminDashboardContent() {
-  const admin = await requireAdmin();
+  const user = await requireUserSession();
+  const isAdmin = user.role === "ADMIN";
 
   const [
     professionals,
@@ -114,6 +113,47 @@ async function AdminDashboardContent() {
     },
   ];
 
+  const shortcuts = [
+    {
+      title: "Agendamentos",
+      description: isAdmin
+        ? "Consulte e gerencie solicitações."
+        : "Consulte os agendamentos cadastrados.",
+      href: "/admin/agendamentos",
+      icon: CalendarDays,
+    },
+    {
+      title: "Pacientes",
+      description: isAdmin
+        ? "Cadastre, consulte e gerencie pacientes."
+        : "Consulte os pacientes cadastrados.",
+      href: "/admin/pacientes",
+      icon: UserRound,
+    },
+    {
+      title: "Profissionais",
+      description: isAdmin
+        ? "Gerencie a equipe demonstrativa."
+        : "Consulte a equipe demonstrativa.",
+      href: "/admin/profissionais",
+      icon: Users,
+    },
+    {
+      title: "Serviços",
+      description: isAdmin
+        ? "Atualize os serviços disponíveis."
+        : "Consulte os serviços disponíveis.",
+      href: "/admin/servicos",
+      icon: ClipboardList,
+    },
+    {
+      title: "Mensagens",
+      description: "Consulte mensagens recebidas.",
+      href: "/admin/contatos",
+      icon: MessageSquare,
+    },
+  ];
+
   return (
     <main className="admin-page">
       <aside className="admin-sidebar">
@@ -158,12 +198,19 @@ async function AdminDashboardContent() {
             Mensagens
           </Link>
 
-          <span className="admin-nav-label">SISTEMA</span>
+          {isAdmin && (
+            <>
+              <span className="admin-nav-label">SISTEMA</span>
 
-          <Link href="/admin/configuracoes" className="admin-nav-link">
-            <Settings size={18} />
-            Configurações
-          </Link>
+              <Link
+                href="/admin/configuracoes"
+                className="admin-nav-link"
+              >
+                <Settings size={18} />
+                Configurações
+              </Link>
+            </>
+          )}
         </nav>
 
         <form action={logoutAction} className="admin-logout-form">
@@ -185,11 +232,11 @@ async function AdminDashboardContent() {
 
           <div className="admin-user">
             <div className="admin-avatar">
-              {admin.name.charAt(0).toUpperCase()}
+              {user.name.charAt(0).toUpperCase()}
             </div>
             <div>
-              <strong>{admin.name}</strong>
-              <span>Administrador</span>
+              <strong>{user.name}</strong>
+              <span>{isAdmin ? "Administrador" : "Visualizador"}</span>
             </div>
           </div>
         </header>
@@ -197,10 +244,16 @@ async function AdminDashboardContent() {
         <div className="admin-content">
           <section className="admin-welcome">
             <div>
-              <span>VISÃO GERAL</span>
-              <h2>Olá, {admin.name.split(" ")[0]}!</h2>
+              <span>
+                {isAdmin ? "VISÃO GERAL" : "MODO DE CONSULTA"}
+              </span>
+
+              <h2>Olá, {user.name.split(" ")[0]}!</h2>
+
               <p>
-                Acompanhe os principais indicadores da ODONTO PRIME.
+                {isAdmin
+                  ? "Acompanhe os principais indicadores da ODONTO PRIME."
+                  : "Você está acessando a plataforma em modo somente leitura."}
               </p>
             </div>
 
@@ -234,43 +287,16 @@ async function AdminDashboardContent() {
             <div className="admin-section-heading">
               <div>
                 <h2>Acesso rápido</h2>
-                <p>Gerencie as áreas da plataforma.</p>
+                <p>
+                  {isAdmin
+                    ? "Gerencie as áreas da plataforma."
+                    : "Consulte as informações disponíveis na plataforma."}
+                </p>
               </div>
             </div>
 
             <div className="admin-shortcut-grid">
-              {[
-                {
-                  title: "Agendamentos",
-                  description: "Consulte e gerencie solicitações.",
-                  href: "/admin/agendamentos",
-                  icon: CalendarDays,
-                },
-                {
-                  title: "Pacientes",
-                  description: "Cadastre, consulte e gerencie pacientes.",
-                  href: "/admin/pacientes",
-                  icon: UserRound,
-                },
-                {
-                  title: "Profissionais",
-                  description: "Gerencie a equipe demonstrativa.",
-                  href: "/admin/profissionais",
-                  icon: Users,
-                },
-                {
-                  title: "Serviços",
-                  description: "Atualize os serviços disponíveis.",
-                  href: "/admin/servicos",
-                  icon: ClipboardList,
-                },
-                {
-                  title: "Mensagens",
-                  description: "Consulte mensagens recebidas.",
-                  href: "/admin/contatos",
-                  icon: MessageSquare,
-                },
-              ].map((item) => {
+              {shortcuts.map((item) => {
                 const Icon = item.icon;
 
                 return (

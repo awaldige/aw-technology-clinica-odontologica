@@ -20,12 +20,12 @@ import {
 } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/session";
+import { requireUserSession } from "@/lib/session";
 import { updateAppointmentStatusAction } from "./actions";
 
 export const metadata: Metadata = {
   title: "Agendamentos | ODONTO PRIME",
-  description: "Gerenciamento de agendamentos da clínica.",
+  description: "Consulta de agendamentos da clínica.",
 };
 
 async function logoutAction() {
@@ -54,7 +54,8 @@ const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
 });
 
 async function AppointmentsContent() {
-  await requireAdmin();
+  const user = await requireUserSession();
+  const isAdmin = user.role === "ADMIN";
 
   const appointments = await prisma.appointment.findMany({
     include: {
@@ -67,12 +68,15 @@ async function AppointmentsContent() {
   });
 
   const total = appointments.length;
+
   const pending = appointments.filter(
     (item) => item.status === "PENDING"
   ).length;
+
   const confirmed = appointments.filter(
     (item) => item.status === "CONFIRMED"
   ).length;
+
   const completed = appointments.filter(
     (item) => item.status === "COMPLETED"
   ).length;
@@ -124,13 +128,15 @@ async function AppointmentsContent() {
             Contatos
           </Link>
 
-          <Link
-            href="/admin/configuracoes"
-            className="admin-nav-link"
-          >
-            <Settings size={18} />
-            Configurações
-          </Link>
+          {isAdmin && (
+            <Link
+              href="/admin/configuracoes"
+              className="admin-nav-link"
+            >
+              <Settings size={18} />
+              Configurações
+            </Link>
+          )}
         </nav>
 
         <form action={logoutAction} className="admin-logout-form">
@@ -145,16 +151,18 @@ async function AppointmentsContent() {
         <header className="admin-topbar">
           <div>
             <span className="admin-topbar-label">
-              GERENCIAMENTO
+              {isAdmin ? "GERENCIAMENTO" : "MODO DE CONSULTA"}
             </span>
             <h1>Agendamentos</h1>
           </div>
 
           <div className="admin-user">
-            <div className="admin-avatar">A</div>
+            <div className="admin-avatar">
+              {user.name.charAt(0).toUpperCase()}
+            </div>
             <div>
-              <strong>Administrador</strong>
-              <span>Gestão da clínica</span>
+              <strong>{user.name}</strong>
+              <span>{isAdmin ? "Administrador" : "Visualizador"}</span>
             </div>
           </div>
         </header>
@@ -163,10 +171,15 @@ async function AppointmentsContent() {
           <section className="appointments-intro">
             <div>
               <span>CONTROLE DE CONSULTAS</span>
-              <h2>Gerenciar agendamentos</h2>
+              <h2>
+                {isAdmin
+                  ? "Gerenciar agendamentos"
+                  : "Consultar agendamentos"}
+              </h2>
               <p>
-                Consulte os horários e acompanhe as solicitações
-                de atendimento da clínica.
+                {isAdmin
+                  ? "Consulte os horários e acompanhe as solicitações de atendimento da clínica."
+                  : "Visualize os horários e acompanhe as solicitações de atendimento da clínica. Seu acesso é somente para consulta."}
               </p>
             </div>
 
@@ -287,9 +300,7 @@ async function AppointmentsContent() {
 
                       <div>
                         <Users size={16} />
-                        <span>
-                          {appointment.professional.name}
-                        </span>
+                        <span>{appointment.professional.name}</span>
                       </div>
                     </div>
 
@@ -300,37 +311,39 @@ async function AppointmentsContent() {
                       </div>
                     )}
 
-                    <form
-                      action={updateAppointmentStatusAction}
-                      className="appointment-status-form"
-                    >
-                      <input
-                        type="hidden"
-                        name="id"
-                        value={appointment.id}
-                      />
+                    {isAdmin && (
+                      <form
+                        action={updateAppointmentStatusAction}
+                        className="appointment-status-form"
+                      >
+                        <input
+                          type="hidden"
+                          name="id"
+                          value={appointment.id}
+                        />
 
-                      <label htmlFor={`status-${appointment.id}`}>
-                        Atualizar situação
-                      </label>
+                        <label htmlFor={`status-${appointment.id}`}>
+                          Atualizar situação
+                        </label>
 
-                      <div>
-                        <select
-                          id={`status-${appointment.id}`}
-                          name="status"
-                          defaultValue={appointment.status}
-                        >
-                          <option value="PENDING">Pendente</option>
-                          <option value="CONFIRMED">Confirmado</option>
-                          <option value="COMPLETED">Concluído</option>
-                          <option value="CANCELLED">Cancelado</option>
-                        </select>
+                        <div>
+                          <select
+                            id={`status-${appointment.id}`}
+                            name="status"
+                            defaultValue={appointment.status}
+                          >
+                            <option value="PENDING">Pendente</option>
+                            <option value="CONFIRMED">Confirmado</option>
+                            <option value="COMPLETED">Concluído</option>
+                            <option value="CANCELLED">Cancelado</option>
+                          </select>
 
-                        <button type="submit">
-                          Salvar alteração
-                        </button>
-                      </div>
-                    </form>
+                          <button type="submit">
+                            Salvar alteração
+                          </button>
+                        </div>
+                      </form>
+                    )}
                   </article>
                 ))}
               </div>

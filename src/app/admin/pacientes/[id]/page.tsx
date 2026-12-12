@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -14,7 +13,7 @@ import {
 } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/session";
+import { requireUserSession } from "@/lib/session";
 
 type PatientHistoryPageProps = {
   params: Promise<{
@@ -79,7 +78,8 @@ function getStatus(status: string) {
 async function PatientHistoryContent({
   params,
 }: PatientHistoryPageProps) {
-  await requireAdmin();
+  const user = await requireUserSession();
+  const isAdmin = user.role === "ADMIN";
 
   const { id } = await params;
 
@@ -163,7 +163,9 @@ async function PatientHistoryContent({
         <header className="admin-topbar">
           <div>
             <span className="admin-topbar-label">
-              GERENCIAMENTO DE PACIENTES
+              {isAdmin
+                ? "GERENCIAMENTO DE PACIENTES"
+                : "CONSULTA DE PACIENTES"}
             </span>
             <h1>Histórico do paciente</h1>
           </div>
@@ -180,11 +182,19 @@ async function PatientHistoryContent({
         <div className="admin-content">
           <section className="admin-welcome">
             <div>
-              <span>CADASTRO DO PACIENTE</span>
+              <span>
+                {isAdmin
+                  ? "CADASTRO DO PACIENTE"
+                  : "MODO SOMENTE LEITURA"}
+              </span>
+
               <h2>{patient.name}</h2>
+
               <p>
                 Consulte os dados cadastrais e o histórico
                 de agendamentos vinculados.
+                {!isAdmin &&
+                  " Este perfil não permite alterações."}
               </p>
             </div>
 
@@ -236,15 +246,17 @@ async function PatientHistoryContent({
                 </p>
               </div>
 
-              <div className="professional-card-actions">
-                <Link
-                  href={`/admin/pacientes/${patient.id}/editar`}
-                  className="professional-edit-link"
-                >
-                  <Pencil size={16} />
-                  Editar cadastro
-                </Link>
-              </div>
+              {isAdmin && (
+                <div className="professional-card-actions">
+                  <Link
+                    href={`/admin/pacientes/${patient.id}/editar`}
+                    className="professional-edit-link"
+                  >
+                    <Pencil size={16} />
+                    Editar cadastro
+                  </Link>
+                </div>
+              )}
             </article>
           </section>
 

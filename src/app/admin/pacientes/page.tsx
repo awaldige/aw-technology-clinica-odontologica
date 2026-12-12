@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 import { Suspense } from "react";
 import {
@@ -14,7 +13,7 @@ import {
 } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/session";
+import { requireUserSession } from "@/lib/session";
 import { togglePatientStatusAction } from "./actions";
 
 export const metadata = {
@@ -51,7 +50,8 @@ function formatBirthDate(date: Date | null) {
 async function PatientsContent({
   searchParams,
 }: PatientsPageProps) {
-  await requireAdmin();
+  const user = await requireUserSession();
+  const isAdmin = user.role === "ADMIN";
 
   const params = await searchParams;
   const query = params.q?.trim() ?? "";
@@ -135,7 +135,7 @@ async function PatientsContent({
         <header className="admin-topbar">
           <div>
             <span className="admin-topbar-label">
-              GERENCIAMENTO
+              {isAdmin ? "GERENCIAMENTO" : "CONSULTA"}
             </span>
             <h1>Pacientes</h1>
           </div>
@@ -152,11 +152,22 @@ async function PatientsContent({
         <div className="admin-content">
           <section className="admin-welcome">
             <div>
-              <span>CADASTRO E CONTROLE</span>
-              <h2>Gestão de pacientes</h2>
+              <span>
+                {isAdmin
+                  ? "CADASTRO E CONTROLE"
+                  : "MODO SOMENTE LEITURA"}
+              </span>
+
+              <h2>
+                {isAdmin
+                  ? "Gestão de pacientes"
+                  : "Consulta de pacientes"}
+              </h2>
+
               <p>
-                Consulte e gerencie os pacientes cadastrados
-                na ODONTO PRIME.
+                {isAdmin
+                  ? "Consulte e gerencie os pacientes cadastrados na ODONTO PRIME."
+                  : "Consulte os pacientes cadastrados na demonstração. Este perfil não permite alterações."}
               </p>
             </div>
 
@@ -193,13 +204,15 @@ async function PatientsContent({
               </p>
             </div>
 
-            <Link
-              href="/admin/pacientes/novo"
-              className="professional-add-button"
-            >
-              <UserPlus size={18} />
-              Novo paciente
-            </Link>
+            {isAdmin && (
+              <Link
+                href="/admin/pacientes/novo"
+                className="professional-add-button"
+              >
+                <UserPlus size={18} />
+                Novo paciente
+              </Link>
+            )}
           </div>
 
           <form
@@ -253,10 +266,10 @@ async function PatientsContent({
               <p>
                 {query
                   ? "Tente pesquisar utilizando outros dados."
-                  : "Comece cadastrando os pacientes fictícios da demonstração."}
+                  : "Ainda não existem pacientes cadastrados na demonstração."}
               </p>
 
-              {!query && (
+              {isAdmin && !query && (
                 <Link
                   href="/admin/pacientes/novo"
                   className="professional-add-button"
@@ -325,33 +338,37 @@ async function PatientsContent({
                       Histórico
                     </Link>
 
-                    <Link
-                      href={`/admin/pacientes/${patient.id}/editar`}
-                      className="professional-edit-link"
-                    >
-                      Editar
-                    </Link>
+                    {isAdmin && (
+                      <>
+                        <Link
+                          href={`/admin/pacientes/${patient.id}/editar`}
+                          className="professional-edit-link"
+                        >
+                          Editar
+                        </Link>
 
-                    <form action={togglePatientStatusAction}>
-                      <input
-                        type="hidden"
-                        name="id"
-                        value={patient.id}
-                      />
+                        <form action={togglePatientStatusAction}>
+                          <input
+                            type="hidden"
+                            name="id"
+                            value={patient.id}
+                          />
 
-                      <button
-                        type="submit"
-                        className={
-                          patient.isActive
-                            ? "professional-toggle-button deactivate"
-                            : "professional-toggle-button activate"
-                        }
-                      >
-                        {patient.isActive
-                          ? "Desativar"
-                          : "Ativar"}
-                      </button>
-                    </form>
+                          <button
+                            type="submit"
+                            className={
+                              patient.isActive
+                                ? "professional-toggle-button deactivate"
+                                : "professional-toggle-button activate"
+                            }
+                          >
+                            {patient.isActive
+                              ? "Desativar"
+                              : "Ativar"}
+                          </button>
+                        </form>
+                      </>
+                    )}
                   </div>
                 </article>
               ))}

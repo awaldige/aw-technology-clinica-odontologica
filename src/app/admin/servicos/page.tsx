@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { Suspense } from "react";
@@ -12,7 +11,7 @@ import {
 } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/session";
+import { requireAdmin, requireUserSession } from "@/lib/session";
 
 async function toggleServiceStatusAction(formData: FormData) {
   "use server";
@@ -45,7 +44,8 @@ export const metadata = {
 };
 
 async function ServicesContent() {
-  await requireAdmin();
+  const user = await requireUserSession();
+  const isAdmin = user.role === "ADMIN";
 
   const services = await prisma.service.findMany({
     orderBy: [
@@ -87,7 +87,7 @@ async function ServicesContent() {
         <header className="admin-topbar">
           <div>
             <span className="admin-topbar-label">
-              GERENCIAMENTO
+              {isAdmin ? "GERENCIAMENTO" : "CONSULTA"}
             </span>
             <h1>Serviços</h1>
           </div>
@@ -104,11 +104,16 @@ async function ServicesContent() {
         <div className="admin-content">
           <section className="admin-welcome">
             <div>
-              <span>CATÁLOGO</span>
+              <span>
+                {isAdmin ? "CATÁLOGO" : "MODO SOMENTE LEITURA"}
+              </span>
+
               <h2>Serviços odontológicos</h2>
+
               <p>
-                Gerencie os serviços e procedimentos
-                demonstrativos da clínica.
+                {isAdmin
+                  ? "Gerencie os serviços e procedimentos demonstrativos da clínica."
+                  : "Consulte os serviços e procedimentos demonstrativos da clínica. Este perfil não permite alterações."}
               </p>
             </div>
 
@@ -123,13 +128,15 @@ async function ServicesContent() {
               </p>
             </div>
 
-            <Link
-              href="/admin/servicos/novo"
-              className="professional-add-button"
-            >
-              <Plus size={18} />
-              Novo serviço
-            </Link>
+            {isAdmin && (
+              <Link
+                href="/admin/servicos/novo"
+                className="professional-add-button"
+              >
+                <Plus size={18} />
+                Novo serviço
+              </Link>
+            )}
           </div>
 
           {services.length === 0 ? (
@@ -141,17 +148,19 @@ async function ServicesContent() {
               <h3>Nenhum serviço cadastrado</h3>
 
               <p>
-                Comece adicionando os serviços fictícios
-                da clínica demonstrativa.
+                Ainda não existem serviços cadastrados
+                na clínica demonstrativa.
               </p>
 
-              <Link
-                href="/admin/servicos/novo"
-                className="professional-add-button"
-              >
-                <Plus size={18} />
-                Cadastrar serviço
-              </Link>
+              {isAdmin && (
+                <Link
+                  href="/admin/servicos/novo"
+                  className="professional-add-button"
+                >
+                  <Plus size={18} />
+                  Cadastrar serviço
+                </Link>
+              )}
             </section>
           ) : (
             <section className="professionals-grid">
@@ -200,35 +209,37 @@ async function ServicesContent() {
                     </span>
                   </div>
 
-                  <div className="professional-card-actions">
-                    <Link
-                      href={`/admin/servicos/${service.id}/editar`}
-                      className="professional-edit-link"
-                    >
-                      Editar serviço
-                    </Link>
-
-                    <form action={toggleServiceStatusAction}>
-                      <input
-                        type="hidden"
-                        name="id"
-                        value={service.id}
-                      />
-
-                      <button
-                        type="submit"
-                        className={
-                          service.isActive
-                            ? "professional-toggle-button deactivate"
-                            : "professional-toggle-button activate"
-                        }
+                  {isAdmin && (
+                    <div className="professional-card-actions">
+                      <Link
+                        href={`/admin/servicos/${service.id}/editar`}
+                        className="professional-edit-link"
                       >
-                        {service.isActive
-                          ? "Desativar serviço"
-                          : "Ativar serviço"}
-                      </button>
-                    </form>
-                  </div>
+                        Editar serviço
+                      </Link>
+
+                      <form action={toggleServiceStatusAction}>
+                        <input
+                          type="hidden"
+                          name="id"
+                          value={service.id}
+                        />
+
+                        <button
+                          type="submit"
+                          className={
+                            service.isActive
+                              ? "professional-toggle-button deactivate"
+                              : "professional-toggle-button activate"
+                          }
+                        >
+                          {service.isActive
+                            ? "Desativar serviço"
+                            : "Ativar serviço"}
+                        </button>
+                      </form>
+                    </div>
+                  )}
                 </article>
               ))}
             </section>

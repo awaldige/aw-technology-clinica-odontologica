@@ -1,4 +1,3 @@
-
 import { toggleProfessionalStatusAction } from "./actions";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -13,14 +12,15 @@ import {
 } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/session";
+import { requireUserSession } from "@/lib/session";
 
 export const metadata = {
   title: "Profissionais | ODONTO PRIME",
 };
 
 async function ProfessionalsContent() {
-  await requireAdmin();
+  const user = await requireUserSession();
+  const isAdmin = user.role === "ADMIN";
 
   const professionals = await prisma.professional.findMany({
     orderBy: [
@@ -62,7 +62,7 @@ async function ProfessionalsContent() {
         <header className="admin-topbar">
           <div>
             <span className="admin-topbar-label">
-              GERENCIAMENTO
+              {isAdmin ? "GERENCIAMENTO" : "CONSULTA"}
             </span>
             <h1>Profissionais</h1>
           </div>
@@ -79,11 +79,16 @@ async function ProfessionalsContent() {
         <div className="admin-content">
           <section className="admin-welcome">
             <div>
-              <span>EQUIPE</span>
+              <span>
+                {isAdmin ? "EQUIPE" : "MODO SOMENTE LEITURA"}
+              </span>
+
               <h2>Profissionais da clínica</h2>
+
               <p>
-                Gerencie os profissionais cadastrados na
-                ODONTO PRIME.
+                {isAdmin
+                  ? "Gerencie os profissionais cadastrados na ODONTO PRIME."
+                  : "Consulte os profissionais cadastrados na demonstração. Este perfil não permite alterações."}
               </p>
             </div>
 
@@ -98,13 +103,15 @@ async function ProfessionalsContent() {
               </p>
             </div>
 
-            <Link
-              href="/admin/profissionais/novo"
-              className="professional-add-button"
-            >
-              <UserPlus size={18} />
-              Novo profissional
-            </Link>
+            {isAdmin && (
+              <Link
+                href="/admin/profissionais/novo"
+                className="professional-add-button"
+              >
+                <UserPlus size={18} />
+                Novo profissional
+              </Link>
+            )}
           </div>
 
           {professionals.length === 0 ? (
@@ -116,17 +123,19 @@ async function ProfessionalsContent() {
               <h3>Nenhum profissional cadastrado</h3>
 
               <p>
-                Comece adicionando os profissionais fictícios
-                da clínica demonstrativa.
+                Ainda não existem profissionais cadastrados
+                na clínica demonstrativa.
               </p>
 
-              <Link
-                href="/admin/profissionais/novo"
-                className="professional-add-button"
-              >
-                <UserPlus size={18} />
-                Cadastrar profissional
-              </Link>
+              {isAdmin && (
+                <Link
+                  href="/admin/profissionais/novo"
+                  className="professional-add-button"
+                >
+                  <UserPlus size={18} />
+                  Cadastrar profissional
+                </Link>
+              )}
             </section>
           ) : (
             <section className="professionals-grid">
@@ -195,35 +204,37 @@ async function ProfessionalsContent() {
                     )}
                   </div>
 
-                  <div className="professional-card-actions">
-                    <Link
-                      href={`/admin/profissionais/${professional.id}/editar`}
-                      className="professional-edit-link"
-                    >
-                      Editar profissional
-                    </Link>
-
-                    <form action={toggleProfessionalStatusAction}>
-                      <input
-                        type="hidden"
-                        name="id"
-                        value={professional.id}
-                      />
-
-                      <button
-                        type="submit"
-                        className={
-                          professional.isActive
-                            ? "professional-toggle-button deactivate"
-                            : "professional-toggle-button activate"
-                        }
+                  {isAdmin && (
+                    <div className="professional-card-actions">
+                      <Link
+                        href={`/admin/profissionais/${professional.id}/editar`}
+                        className="professional-edit-link"
                       >
-                        {professional.isActive
-                          ? "Desativar profissional"
-                          : "Ativar profissional"}
-                      </button>
-                    </form>
-                  </div>
+                        Editar profissional
+                      </Link>
+
+                      <form action={toggleProfessionalStatusAction}>
+                        <input
+                          type="hidden"
+                          name="id"
+                          value={professional.id}
+                        />
+
+                        <button
+                          type="submit"
+                          className={
+                            professional.isActive
+                              ? "professional-toggle-button deactivate"
+                              : "professional-toggle-button activate"
+                          }
+                        >
+                          {professional.isActive
+                            ? "Desativar profissional"
+                            : "Ativar profissional"}
+                        </button>
+                      </form>
+                    </div>
+                  )}
                 </article>
               ))}
             </section>

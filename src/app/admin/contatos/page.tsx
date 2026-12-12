@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 import { Suspense } from "react";
 import {
@@ -11,7 +10,7 @@ import {
 } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/session";
+import { requireUserSession } from "@/lib/session";
 import { updateContactMessageStatusAction } from "./actions";
 
 export const metadata = {
@@ -26,12 +25,11 @@ const statusLabels = {
 };
 
 async function ContactsContent() {
-  await requireAdmin();
+  const user = await requireUserSession();
+  const isAdmin = user.role === "ADMIN";
 
   const messages = await prisma.contactMessage.findMany({
-    orderBy: [
-      { createdAt: "desc" },
-    ],
+    orderBy: [{ createdAt: "desc" }],
   });
 
   return (
@@ -67,7 +65,7 @@ async function ContactsContent() {
         <header className="admin-topbar">
           <div>
             <span className="admin-topbar-label">
-              GERENCIAMENTO
+              {isAdmin ? "GERENCIAMENTO" : "CONSULTA"}
             </span>
             <h1>Mensagens de contato</h1>
           </div>
@@ -84,8 +82,9 @@ async function ContactsContent() {
               <span>CAIXA DE ENTRADA</span>
               <h2>Mensagens recebidas</h2>
               <p>
-                Consulte e gerencie as mensagens enviadas
-                pelo formulário da ODONTO PRIME.
+                {isAdmin
+                  ? "Consulte e gerencie as mensagens enviadas pelo formulário da ODONTO PRIME."
+                  : "Consulte as mensagens recebidas pelo formulário da ODONTO PRIME. Seu perfil possui acesso somente para leitura."}
               </p>
             </div>
 
@@ -162,35 +161,44 @@ async function ContactsContent() {
                     </p>
                   </div>
 
-                  <form
-                    action={updateContactMessageStatusAction}
-                    className="contact-message-actions"
-                  >
-                    <input
-                      type="hidden"
-                      name="id"
-                      value={message.id}
-                    />
-
-                    <label htmlFor={`status-${message.id}`}>
-                      Alterar status
-                    </label>
-
-                    <select
-                      id={`status-${message.id}`}
-                      name="status"
-                      defaultValue={message.status}
+                  {isAdmin && (
+                    <form
+                      action={updateContactMessageStatusAction}
+                      className="contact-message-actions"
                     >
-                      <option value="NEW">Nova</option>
-                      <option value="READ">Lida</option>
-                      <option value="ANSWERED">Respondida</option>
-                      <option value="ARCHIVED">Arquivada</option>
-                    </select>
+                      <input
+                        type="hidden"
+                        name="id"
+                        value={message.id}
+                      />
 
-                    <button type="submit">
-                      Salvar status
-                    </button>
-                  </form>
+                      <label htmlFor={`status-${message.id}`}>
+                        Alterar status
+                      </label>
+
+                      <select
+                        id={`status-${message.id}`}
+                        name="status"
+                        defaultValue={message.status}
+                      >
+                        <option value="NEW">Nova</option>
+                        <option value="READ">Lida</option>
+                        <option value="ANSWERED">Respondida</option>
+                        <option value="ARCHIVED">Arquivada</option>
+                      </select>
+
+                      <button type="submit">
+                        Salvar status
+                      </button>
+                    </form>
+                  )}
+
+                  {!isAdmin && (
+                    <p className="contact-message-text">
+                      Modo de consulta: alteração de status
+                      disponível somente para administradores.
+                    </p>
+                  )}
                 </article>
               ))}
             </section>
